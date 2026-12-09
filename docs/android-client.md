@@ -212,8 +212,8 @@ chmod +x gradlew
   - `build-android` 作业在每次 `main` / `master` / `feat/**` / `fork/**` 分支推送、PR 以及 `v*` 标签推送时均会并行运行。
   - 编译 `libnekospeed.so` 后使用 `readelf -lW` 校验所有 `LOAD` 段对齐 `>= 0x4000`（16 KB），下载并校验 `NotoSansCJKsc-Regular.otf`（`> 5 MB`），执行 `./gradlew testReleaseUnitTest assembleRelease` 与 `apksigner verify --print-certs`。
   - 在 `v*` 标签推送时，`release` 作业自动下载 `desktop-release` 与 `android-release` 产物，生成统一 `SHA256SUMS.txt` 并随 Release 一并发布 **`nekospeed_<tag>_android-arm64.apk`**。
-- **[Sync Upstream & Mihomo Auto Release](../.github/workflows/sync-mihomo.yml)**：
-  - 上游同步或 `mihomo` 版本升级（或手动 `force_release`）触发发布时，在完成桌面 6 平台构建后同样执行 `Build Android APK (arm64-v8a)`，将 `nekospeed_<tag>_android-arm64.apk` 并入 `dist/release/` 统一计算 `SHA256SUMS.txt` 后发布。
+- **[Sync Mihomo Auto Release](../.github/workflows/sync-mihomo.yml)**：
+  - `mihomo` 版本升级（或手动 `force_release`）触发发布时，在完成桌面 6 平台构建后同样执行 `Build Android APK (arm64-v8a)`，将 `nekospeed_<tag>_android-arm64.apk` 并入 `dist/release/` 统一计算 `SHA256SUMS.txt` 后发布。
 
 ### 8.2 可选正式签名 Secrets 配置步骤
 

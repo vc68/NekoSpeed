@@ -1,20 +1,19 @@
-name: Sync Upstream & Mihomo Auto Release
+name: Sync Mihomo Auto Release
 
 on:
   schedule:
-    # 每天北京时间 10:00 (02:00 UTC) 自动检查上游 KaWaIDeSuNe/NekoSpeed 代码更新与 MetaCubeX/mihomo 新版本
+    # 每天北京时间 10:00 (02:00 UTC) 自动检查 MetaCubeX/mihomo 新版本并构建发布
     - cron: '0 2 * * *'
   workflow_dispatch:
     inputs:
       force_release:
-        description: '即使上游与 mihomo 无更新也强制重新构建并发布 Release'
+        description: '即使 mihomo 无更新也强制重新构建并发布 Release'
         required: false
         default: false
         type: boolean
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
   sync-and-release:
@@ -27,7 +26,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Sync upstream KaWaIDeSuNe/NekoSpeed & check MetaCubeX/mihomo
+      - name: Check MetaCubeX/mihomo latest release
         id: check
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -37,33 +36,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          # 1. 检查并同步上游仓库 KaWaIDeSuNe/NekoSpeed
-          git remote add upstream https://github.com/KaWaIDeSuNe/NekoSpeed.git || true
-          git fetch upstream main
-          UPSTREAM_COUNT=$(git rev-list --count HEAD..upstream/main)
-          echo "New commits in upstream KaWaIDeSuNe/NekoSpeed: $UPSTREAM_COUNT"
-          UPSTREAM_UPDATED="false"
-          if [ "$UPSTREAM_COUNT" -gt 0 ]; then
-            echo "Merging $UPSTREAM_COUNT new commit(s) from upstream/main..."
-            if ! git merge --no-edit upstream/main; then
-              git merge --abort || true
-              git push -f origin "upstream/main:refs/heads/sync/upstream-main"
-              if [ "$(gh pr list --head sync/upstream-main --state open --json number --jq 'length')" = "0" ]; then
-                gh pr create \
-                  --head sync/upstream-main \
-                  --base "${GITHUB_REF_NAME}" \
-                  --title "chore(sync): manual conflict resolution needed for upstream/main" \
-                  --body "Automatic merge of \`KaWaIDeSuNe/NekoSpeed\` (\`${UPSTREAM_COUNT}\` commit(s)) conflicted with fork changes. Refusing silent \`-X ours\` overwrite; please resolve conflicts manually." || true
-              fi
-              echo "::error::Upstream merge conflict detected; opened sync/upstream-main for manual review."
-              exit 1
-            fi
-            UPSTREAM_UPDATED="true"
-          fi
-          echo "upstream_updated=$UPSTREAM_UPDATED" >> "$GITHUB_OUTPUT"
-          echo "upstream_commits=$UPSTREAM_COUNT" >> "$GITHUB_OUTPUT"
-
-          # 2. 检查上游 MetaCubeX/mihomo 最新稳定版 Release
+          # 检查上游 MetaCubeX/mihomo 最新稳定版 Release
           CURRENT=$(awk '/github.com\/metacubex\/mihomo / {print $2; exit}' go.mod)
           LATEST=$(gh api repos/MetaCubeX/mihomo/releases/latest --jq '.tag_name')
           echo "Current mihomo version in go.mod: $CURRENT"
@@ -77,7 +50,7 @@ jobs:
             echo "needs_mihomo_update=false" >> "$GITHUB_OUTPUT"
           fi
 
-          if [ "$UPSTREAM_UPDATED" = "true" ] || { [ "$CURRENT" != "$LATEST" ] && [ -n "$LATEST" ]; } || [ "$FORCE_RELEASE" = "true" ]; then
+          if { [ "$CURRENT" != "$LATEST" ] && [ -n "$LATEST" ]; } || [ "$FORCE_RELEASE" = "true" ]; then
             echo "should_release=true" >> "$GITHUB_OUTPUT"
           else
             echo "should_release=false" >> "$GITHUB_OUTPUT"
@@ -108,18 +81,18 @@ jobs:
           sudo apt-get install -y --no-install-recommends fonts-noto-cjk zip
 
       - name: Upgrade mihomo dependency to latest
-        if: steps.check.outputs.needs_mihomo_update == 'true' || steps.check.outputs.upstream_updated == 'true'
+        if: steps.check.outputs.needs_mihomo_update == 'true'
         run: |
           LATEST="${{ steps.check.outputs.latest }}"
           go get "github.com/metacubex/mihomo@${LATEST}"
           go mod tidy
-          sed -i -E "s|github.com/metacubex/mihomo v[0-9.]+|github.com/metacubex/mihomo ${LATEST}|g" README.md || true
+          sed -i -E "s|github.com/metacubex/mihomo v[0-9.]+|github.com/metacubex/mihomo ${LATEST}|g; s|mihomo-v[0-9.]+|mihomo-${LATEST}|g" README.md || true
 
       - name: Run Unit Tests
         if: steps.check.outputs.should_release == 'true'
         run: go test -v ./...
 
-      - name: Commit & Push synced changes and compute Release Tag
+      - name: Commit & Push mihomo upgrade and compute Release Tag
         id: tag
         if: steps.check.outputs.should_release == 'true'
         run: |
@@ -130,11 +103,9 @@ jobs:
 
           if [ -n "$(git status --porcelain go.mod go.sum README.md)" ]; then
             git add go.mod go.sum README.md
-            git commit -m "chore(sync): sync upstream & bump mihomo backend to ${LATEST}"
+            git commit -m "chore(sync): bump mihomo backend to ${LATEST}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-
-          # 推送合并了上游代码或升级了 mihomo 的主分支
-          git push origin "HEAD:${GITHUB_REF_NAME}"
 
           # 若同名 tag 已存在则追加短提交号避免冲突
           if git rev-parse "$TAG_NAME" >/dev/null 2>&1; then
@@ -330,8 +301,7 @@ jobs:
           name: "NekoSpeed ${{ steps.tag.outputs.tag_name }} (mihomo ${{ steps.check.outputs.latest }})"
           generate_release_notes: true
           body: |
-            ### 🚀 自动化同步与构建发布
-            - **上游仓库同步**：已同步 [`KaWaIDeSuNe/NekoSpeed`](https://github.com/KaWaIDeSuNe/NekoSpeed) 最新提交（本次新增合并提交数：`${{ steps.check.outputs.upstream_commits }}`）
+            ### 🚀 自动化构建与发布
             - **Mihomo 内核版本**：[`${{ steps.check.outputs.latest }}`](https://github.com/MetaCubeX/mihomo/releases/tag/${{ steps.check.outputs.latest }})
             - **分支增强特性**：
               - 自动识别并绑定物理网卡（Windows `IP_UNICAST_IF` / macOS `IP_BOUND_IF`），绕过本地 Clash TUN 并防御 IPv4 (`198.18.0.0/15`) 与 IPv6 (`fc00::/7` / `2001:2::/48`) Fake-IP，支持 IPv6 节点预检兜底，防止代理套代理

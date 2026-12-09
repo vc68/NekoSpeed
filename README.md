@@ -10,13 +10,13 @@
 [![Go](https://img.shields.io/badge/Go-1.25+-00ADD8.svg)](https://go.dev)
 [![mihomo](https://img.shields.io/badge/mihomo-v1.19.34-2ea44f.svg)](https://github.com/MetaCubeX/mihomo)
 [![CI & Release](https://github.com/xiongzai666/NekoSpeed/actions/workflows/ci-release.yml/badge.svg)](https://github.com/xiongzai666/NekoSpeed/actions/workflows/ci-release.yml)
-[![Sync Upstream & Mihomo](https://github.com/xiongzai666/NekoSpeed/actions/workflows/sync-mihomo.yml/badge.svg)](https://github.com/xiongzai666/NekoSpeed/actions/workflows/sync-mihomo.yml)
+[![Sync Mihomo Auto Release](https://github.com/xiongzai666/NekoSpeed/actions/workflows/sync-mihomo.yml/badge.svg)](https://github.com/xiongzai666/NekoSpeed/actions/workflows/sync-mihomo.yml)
 [![Update GeoIP](https://github.com/xiongzai666/NekoSpeed/actions/workflows/update-geoip.yml/badge.svg)](https://github.com/xiongzai666/NekoSpeed/actions/workflows/update-geoip.yml)
 [![Android](https://img.shields.io/badge/Android-8.0+-3DDC84.svg)](android/)
 
 </div>
 
-> 本仓库基于 [KaWaIDeSuNe/NekoSpeed](https://github.com/KaWaIDeSuNe/NekoSpeed) 持续维护，重点扩展了重新设计的内嵌 Web UI（含可拖拽拓扑分栏、SSE 节流看板与一键更新 IP 库）、接口访问令牌鉴权（`-web-token`）、物理网卡自动绑定（防本地 TUN 干扰）、高精度离线多 MMDB + 在线容灾 GeoIP 引擎、精准流媒体 / AI 解锁与 RFC 5780 STUN NAT 探测、深色高对比度主题渲染，以及每日自动同步上游、`mihomo` 内核与 GeoIP 数据库的 GitHub Actions 流水线。
+> 本项目最初源自原 `KaWaIDeSuNe/NekoSpeed`（现已独立维护），重点扩展了重新设计的内嵌 Web UI（含可拖拽拓扑分栏、SSE 节流看板与一键更新 IP 库）、接口访问令牌鉴权（`-web-token`）、物理网卡自动绑定（防本地 TUN 干扰）、高精度离线多 MMDB + 在线容灾 GeoIP 引擎、精准流媒体 / AI 解锁与 RFC 5780 STUN NAT 探测、深色高对比度主题渲染、轻量 WebView Android 客户端，以及每日自动同步 `mihomo` 内核与 GeoIP 数据库的 GitHub Actions 流水线。
 >
 > **开源协议**：因核心依赖 `mihomo`（GPL-3.0）静态编译进产物，本项目整体遵循 **GPL-3.0** 协议开源（见 [LICENSE](LICENSE)）。
 
@@ -214,9 +214,8 @@ cd android
 
 工作流配置位于 `.github/workflows/`，全部采用 Node 24 原生 Action 主版本（`actions/checkout@v7`、`actions/setup-go@v7`、`actions/setup-java@v6`、`gradle/actions/setup-gradle@v6`、`actions/upload-artifact@v7`、`actions/download-artifact@v8`、`softprops/action-gh-release@v3`）：
 
-1. **[Sync Upstream & Mihomo Auto Release](.github/workflows/sync-mihomo.yml)**：
+1. **[Sync Mihomo Auto Release](.github/workflows/sync-mihomo.yml)**：
    - 每日 UTC `02:00`（北京时间 `10:00`）定时检查，亦支持在 Actions 页面通过 `Run workflow` 手动触发（可选 `force_release` 强制基于当前代码重发版）。
-   - 自动拉取上游 `KaWaIDeSuNe/NekoSpeed` 的 `main` 分支：可快进/无冲突则直接合并；若存在文件冲突，则中止合并并将上游提交推至 `sync/upstream-main` 自动创建 PR，防止覆盖本地改进。
    - 查询 `MetaCubeX/mihomo` 最新正式版 Tag 并更新依赖，运行全量单测、6 平台交叉编译与 Android `arm64-v8a` APK 构建（含 `readelf -lW` 16 KB 页对齐检查与 `apksigner` 验签），将 `nekospeed_<tag>_android-arm64.apk` 并入统一 `SHA256SUMS.txt` 自动发布至 Releases；若同 UTC 日期已有同名 Tag，自动追加短提交号（如 `v2026.11.13-v1.19.34-<sha>`）避免冲突。
 2. **[CI & Tag Release](.github/workflows/ci-release.yml)**：
    - 监听 `main` / `master` / `feat/**` / `fork/**` 分支推送、PR 与 `v*` 标签推送，分为 3 个作业：
@@ -248,7 +247,7 @@ NekoSpeed/
 │   └── model/                     # 共享数据模型与拨号器抽象
 ├── android/                       # Android 轻量 WebView 壳端工程（Gradle + Kotlin + NekoAndroid 桥接）
 ├── scripts/                       # build.sh（全平台与 Android jniLibs 原生库构建）与 package.sh
-├── .github/workflows/             # CI 测试、上游/mihomo 同步与多平台/APK 发布工作流
+├── .github/workflows/             # CI 测试、mihomo 自动升级与多平台/APK 发布工作流
 └── docs/
     ├── troubleshooting.md         # 常见故障排查与核心工程防护说明
     ├── android-client.md          # Android 轻量 WebView 壳端架构、JS 桥接与 CI 构建说明
