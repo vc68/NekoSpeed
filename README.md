@@ -8,7 +8,7 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 [![Go](https://img.shields.io/badge/Go-1.25+-00ADD8.svg)](https://go.dev)
-[![mihomo](https://img.shields.io/badge/mihomo-v1.19.34-2ea44f.svg)](https://github.com/MetaCubeX/mihomo)
+[![mihomo](https://img.shields.io/badge/mihomo-v1.19.35-2ea44f.svg)](https://github.com/MetaCubeX/mihomo)
 [![CI & Release](https://github.com/xiongzai666/NekoSpeed/actions/workflows/ci-release.yml/badge.svg)](https://github.com/xiongzai666/NekoSpeed/actions/workflows/ci-release.yml)
 [![Sync Mihomo Auto Release](https://github.com/xiongzai666/NekoSpeed/actions/workflows/sync-mihomo.yml/badge.svg)](https://github.com/xiongzai666/NekoSpeed/actions/workflows/sync-mihomo.yml)
 [![Update GeoIP](https://github.com/xiongzai666/NekoSpeed/actions/workflows/update-geoip.yml/badge.svg)](https://github.com/xiongzai666/NekoSpeed/actions/workflows/update-geoip.yml)
@@ -61,7 +61,7 @@
 
 ### 方式二：从源码构建
 
-需要 **Go 1.25+**（`go.mod` 当前依赖 `github.com/metacubex/mihomo v1.19.34`）：
+需要 **Go 1.25+**（`go.mod` 当前依赖 `github.com/metacubex/mihomo v1.19.35`）：
 
 ```bash
 # 仅构建当前平台二进制
