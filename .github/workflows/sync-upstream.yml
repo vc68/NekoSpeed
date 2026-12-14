@@ -1,0 +1,54 @@
+name: Sync upstream
+
+# 把 xiongzai666/NekoSpeed 的更新自动同步到本 fork
+on:
+  schedule:
+    # 每 6 小时检查一次（UTC 时间；北京时间 0/6/12/18 点后几分钟内触发）
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Merge upstream
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream https://github.com/xiongzai666/NekoSpeed.git
+          git fetch --prune upstream main
+
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "已是最新（或本 fork 领先），无需同步。"
+            exit 0
+          fi
+
+          if git merge-base --is-ancestor HEAD upstream/main; then
+            echo "快进合并 upstream/main"
+            git merge --ff-only upstream/main
+          else
+            echo "::warning::本 fork 有独立提交，改为普通合并"
+            git merge --no-edit upstream/main || {
+              echo "::error::合并出现冲突，已中止，需要手动处理"
+              git merge --abort
+              exit 1
+            }
+          fi
+
+          git push origin HEAD:main
+          echo "同步完成：$(git rev-parse --short HEAD)"
